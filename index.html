@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seller Propensity & Inspection Optimization Model — Cars24</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f6f2;
+    --bg2: #ffffff;
+    --bg3: #f0ede6;
+    --text: #1a1a18;
+    --text2: #4a4a46;
+    --text3: #888880;
+    --border: rgba(0,0,0,0.09);
+    --border2: rgba(0,0,0,0.15);
+    --accent: #1a1a18;
+    --blue50: #E6F1FB; --blue100: #B5D4F4; --blue600: #185FA5; --blue800: #0C447C;
+    --teal50: #E1F5EE; --teal100: #9FE1CB; --teal600: #0F6E56; --teal800: #085041;
+    --purple50: #EEEDFE; --purple100: #CECBF6; --purple600: #534AB7; --purple800: #3C3489;
+    --amber50: #FAEEDA; --amber100: #FAC775; --amber600: #854F0B; --amber800: #633806;
+    --coral50: #FAECE7; --coral100: #F5C4B3; --coral600: #993C1D; --coral800: #712B13;
+    --green50: #EAF3DE; --green100: #C0DD97; --green600: #3B6D11; --green800: #27500A;
+    --red50: #FCEBEB; --red100: #F7C1C1; --red600: #A32D2D;
+    --gray50: #F1EFE8; --gray100: #D3D1C7; --gray600: #5F5E5A;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* TOP HEADER BAND */
+  .top-band {
+    background: var(--accent);
+    color: #fff;
+    padding: 32px 48px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .top-band::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+    pointer-events: none;
+  }
+  .top-band::after {
+    content: '';
+    position: absolute;
+    bottom: -40px; left: 200px;
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.03);
+    pointer-events: none;
+  }
+  .top-eyebrow {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.45);
+    margin-bottom: 8px;
+    font-family: 'DM Mono', monospace;
+  }
+  .top-title {
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.2;
+    margin-bottom: 6px;
+    color: #fff;
+  }
+  .top-sub {
+    font-size: 13px;
+    color: rgba(255,255,255,0.55);
+    margin-bottom: 18px;
+  }
+  .top-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .top-tag {
+    font-size: 10px;
+    font-weight: 500;
+    font-family: 'DM Mono', monospace;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.8);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  /* LAYOUT */
+  .main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 36px 24px 60px;
+  }
+
+  /* PHASE BLOCK */
+  .phase-block {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  .phase-block:hover { box-shadow: 0 2px 16px rgba(0,0,0,0.06); }
+
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid transparent;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .phase-header:hover { background: var(--bg3); }
+  .phase-header.open { border-bottom-color: var(--border); }
+
+  .phase-num {
+    font-size: 10px;
+    font-weight: 500;
+    font-family: 'DM Mono', monospace;
+    color: var(--text3);
+    min-width: 28px;
+  }
+
+  .phase-dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .phase-title-text {
+    font-size: 14px;
+    font-weight: 500;
+    flex: 1;
+    color: var(--text);
+  }
+
+  .phase-badge {
+    font-size: 10px;
+    font-weight: 500;
+    font-family: 'DM Mono', monospace;
+    padding: 3px 9px;
+    border-radius: 20px;
+  }
+
+  .chevron {
+    font-size: 10px;
+    color: var(--text3);
+    transition: transform 0.2s;
+    font-family: 'DM Mono', monospace;
+  }
+  .chevron.open { transform: rotate(90deg); }
+
+  .phase-body { padding: 20px; display: block; }
+  .phase-body.collapsed { display: none; }
+
+  /* CONNECTOR */
+  .phase-connector {
+    text-align: center;
+    padding: 4px 0;
+    color: var(--text3);
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  /* CARDS */
+  .cards-grid { display: grid; gap: 10px; margin-top: 8px; }
+  .cards-1 { grid-template-columns: 1fr; }
+  .cards-2 { grid-template-columns: repeat(2, 1fr); }
+  .cards-3 { grid-template-columns: repeat(3, 1fr); }
+  .cards-auto { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+
+  @media (max-width: 640px) {
+    .cards-2, .cards-3 { grid-template-columns: 1fr; }
+    .top-band { padding: 24px 20px 20px; }
+    .main { padding: 24px 12px 48px; }
+  }
+
+  .card {
+    border-radius: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 5px;
+    color: var(--text);
+  }
+  .card-body {
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.55;
+  }
+  .card-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 500;
+    font-family: 'DM Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 10px;
+    margin-top: 6px;
+    margin-right: 3px;
+  }
+
+  /* FUNNEL */
+  .funnel-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .funnel-node {
+    padding: 5px 13px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    border: 1px solid;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .funnel-arrow { font-size: 11px; color: var(--text3); }
+
+  /* IMPACT */
+  .impact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .impact-card {
+    text-align: center;
+    padding: 16px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--green100);
+    background: var(--green50);
+  }
+  .impact-num {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--green600);
+    margin-bottom: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+  .impact-label {
+    font-size: 10px;
+    color: var(--green800);
+    line-height: 1.4;
+  }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin: 12px 0 7px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* SUB GRID */
+  .sub-grid {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    margin-bottom: 6px;
+  }
+  .mini-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 12px;
+    font-size: 11px;
+  }
+  .mini-card strong {
+    font-weight: 500;
+    font-size: 11px;
+    display: block;
+    margin-bottom: 3px;
+    color: var(--text);
+  }
+  .mini-card span { color: var(--text2); font-size: 10.5px; line-height: 1.45; }
+
+  /* HIGHLIGHT BOX */
+  .highlight-box {
+    border-radius: 8px;
+    padding: 11px 15px;
+    margin-top: 10px;
+    border: 1px solid;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .highlight-amber { background: var(--amber50); border-color: var(--amber100); color: var(--amber800); }
+  .highlight-teal  { background: var(--teal50);  border-color: var(--teal100);  color: var(--teal800); }
+  .highlight-blue  { background: var(--blue50);  border-color: var(--blue100);  color: var(--blue800); }
+  .highlight-purple{ background: var(--purple50);border-color: var(--purple100);color: var(--purple800); }
+
+  /* TAG COLORS */
+  .tag-blue   { background: var(--blue50);   color: var(--blue600); }
+  .tag-green  { background: var(--green50);  color: var(--green600); }
+  .tag-amber  { background: var(--amber50);  color: var(--amber600); }
+  .tag-purple { background: var(--purple50); color: var(--purple600); }
+  .tag-coral  { background: var(--coral50);  color: var(--coral600); }
+  .tag-teal   { background: var(--teal50);   color: var(--teal600); }
+  .tag-gray   { background: var(--gray50);   color: var(--gray600); }
+  .tag-red    { background: var(--red50);    color: var(--red600); }
+
+  /* DOT COLORS */
+  .dot-blue   { background: #378ADD; }
+  .dot-teal   { background: #1D9E75; }
+  .dot-amber  { background: #BA7517; }
+  .dot-purple { background: #7F77DD; }
+  .dot-coral  { background: #D85A30; }
+  .dot-green  { background: #639922; }
+  .dot-gray   { background: #888780; }
+
+  /* BADGE COLORS */
+  .badge-blue   { background: var(--blue50);   color: var(--blue600); }
+  .badge-teal   { background: var(--teal50);   color: var(--teal600); }
+  .badge-amber  { background: var(--amber50);  color: var(--amber600); }
+  .badge-purple { background: var(--purple50); color: var(--purple600); }
+  .badge-coral  { background: var(--coral50);  color: var(--coral600); }
+  .badge-green  { background: var(--green50);  color: var(--green600); }
+  .badge-gray   { background: var(--gray50);   color: var(--gray600); }
+
+  /* ROW LABEL */
+  .row-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text2);
+    margin: 10px 0 5px;
+  }
+
+  /* PRINT STYLES */
+  @media print {
+    body { background: white; }
+    .top-band { background: #1a1a18 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .phase-block { break-inside: avoid; }
+    .phase-body.collapsed { display: block !important; }
+  }
+
+  /* FOOTER */
+  .footer {
+    text-align: center;
+    padding: 24px;
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+  }
+
+  /* EXPAND ALL BTN */
+  .controls {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    justify-content: flex-end;
+  }
+  .ctrl-btn {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border2);
+    background: var(--bg2);
+    color: var(--text2);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .ctrl-btn:hover { background: var(--bg3); }
+</style>
+</head>
+<body>
+
+<!-- TOP HEADER -->
+<div class="top-band">
+  <div class="top-eyebrow">Cars24 · C2C Funnel · Data Science</div>
+  <div class="top-title">Seller Propensity &amp; Inspection Optimization Model</div>
+  <div class="top-sub">End-to-end ML architecture — Research → Development → Staging → Production → Monitoring</div>
+  <div class="top-tags">
+    <span class="top-tag">XGBoost</span>
+    <span class="top-tag">PMML Deployment</span>
+    <span class="top-tag">Amazon EC2</span>
+    <span class="top-tag">5.6 Cr users</span>
+    <span class="top-tag">₹5Cr+ annual saving</span>
+    <span class="top-tag">42% cost reduction</span>
+    <span class="top-tag">1,200+ features</span>
+    <span class="top-tag">Snowflake</span>
+    <span class="top-tag">CI/CD</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="controls">
+    <button class="ctrl-btn" onclick="expandAll()">Expand all</button>
+    <button class="ctrl-btn" onclick="collapseAll()">Collapse all</button>
+  </div>
+
+  <!-- PHASE 0 -->
+  <div class="phase-block" id="p0">
+    <div class="phase-header open" onclick="toggle('p0')">
+      <div class="phase-num">00</div>
+      <div class="phase-dot dot-blue"></div>
+      <div class="phase-title-text">Business problem &amp; funnel definition</div>
+      <span class="phase-badge badge-blue">Research</span>
+      <span class="chevron open" id="ch-p0">▶</span>
+    </div>
+    <div class="phase-body" id="b-p0">
+      <div class="section-label">C2C seller funnel</div>
+      <div class="funnel-row">
+        <div class="funnel-node" style="background:var(--blue50);border-color:var(--blue100);color:var(--blue600);">User</div>
+        <div class="funnel-arrow">→</div>
+        <div class="funnel-node" style="background:var(--purple50);border-color:var(--purple100);color:var(--purple600);">Lead</div>
+        <div class="funnel-arrow">→</div>
+        <div class="funnel-node" style="background:var(--teal50);border-color:var(--teal100);color:var(--teal600);">Inspection</div>
+        <div class="funnel-arrow">→</div>
+        <div class="funnel-node" style="background:var(--green50);border-color:var(--green100);color:var(--green600);">Stock-in</div>
+        <div class="funnel-arrow">→</div>
+        <div class="funnel-node" style="background:var(--amber50);border-color:var(--amber100);color:var(--amber600);">Stock-out</div>
+      </div>
+
+      <div class="section-label" style="margin-top:14px;">The core challenge — inactive users after 30 days</div>
+      <div class="cards-grid cards-3">
+        <div class="card">
+          <div class="card-title">Target all inactive users</div>
+          <div class="card-body">Conversions go up but CRM cost becomes very high — not scalable at 5.6Cr user base.</div>
+          <span class="card-tag tag-red">High cost</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Target fewer users randomly</div>
+          <div class="card-body">Cost reduces but we lose conversions — no strategic signal, random selection misses intent.</div>
+          <span class="card-tag tag-amber">Lost conversions</span>
+        </div>
+        <div class="card" style="border-color:var(--teal100);">
+          <div class="card-title">Target high-intent users only ✓</div>
+          <div class="card-body">Maximise conversions while minimising CRM cost. Target only users with propensity to convert.</div>
+          <span class="card-tag tag-green">Optimal goal</span>
+        </div>
+      </div>
+
+      <div class="section-label" style="margin-top:14px;">Problem framing — 3 propensity models aligned to funnel stages</div>
+      <div class="cards-grid cards-3">
+        <div class="card">
+          <div class="card-title">Model 1 — User → Lead</div>
+          <div class="card-body">Estimate likelihood of an inactive user creating a new lead in next 30 days</div>
+          <span class="card-tag tag-blue">30-day window</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Model 2 — Lead → Inspection</div>
+          <div class="card-body">Estimate likelihood of a lead converting to a booked inspection in next 30 days</div>
+          <span class="card-tag tag-blue">30-day window</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Model 3 — Inspection → Stock-in</div>
+          <div class="card-body">Estimate likelihood of an inspected vehicle being stocked into Cars24 inventory</div>
+          <span class="card-tag tag-amber">90-day window</span>
+        </div>
+      </div>
+
+      <div class="highlight-box highlight-blue" style="margin-top:12px;">
+        <strong>Lead prioritisation logic (P0 / P1 / P2):</strong> For users with multiple leads — P0 = lead that reached stock-in, P1 = lead that reached inspection, P2 = latest (max) lead. Ensures the model sees the most meaningful signal per user and avoids label noise from duplicate leads.
+      </div>
+      <div class="highlight-box highlight-amber">
+        <strong>Window analysis:</strong> Conversion windows (30/90 days) were determined through analysis with the business team — ~90% of conversions happen within these timeframes. Based on 1 year of historical data, validated before model development began.
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-connector">↓</div>
+
+  <!-- PHASE 1 -->
+  <div class="phase-block" id="p1">
+    <div class="phase-header open" onclick="toggle('p1')">
+      <div class="phase-num">01</div>
+      <div class="phase-dot dot-teal"></div>
+      <div class="phase-title-text">Data sourcing &amp; feature stamping</div>
+      <span class="phase-badge badge-teal">Research → Development</span>
+      <span class="chevron open" id="ch-p1">▶</span>
+    </div>
+    <div class="phase-body" id="b-p1">
+      <div class="section-label">Scale</div>
+      <div class="cards-grid cards-auto">
+        <div class="card" style="text-align:center;padding:14px 10px;">
+          <div style="font-size:22px;font-weight:600;color:var(--teal600);font-family:'DM Mono',monospace;">5.6 Cr</div>
+          <div class="card-body">Internal customers</div>
+        </div>
+        <div class="card" style="text-align:center;padding:14px 10px;">
+          <div style="font-size:22px;font-weight:600;color:var(--teal600);font-family:'DM Mono',monospace;">1,200+</div>
+          <div class="card-body">Initial raw features</div>
+        </div>
+        <div class="card" style="text-align:center;padding:14px 10px;">
+          <div style="font-size:22px;font-weight:600;color:var(--teal600);font-family:'DM Mono',monospace;">1 year</div>
+          <div class="card-body">Historical training data</div>
+        </div>
+        <div class="card" style="text-align:center;padding:14px 10px;">
+          <div style="font-size:22px;font-weight:600;color:var(--teal600);font-family:'DM Mono',monospace;">Snowflake</div>
+          <div class="card-body">Optimized query engine</div>
+        </div>
+      </div>
+
+      <div class="section-label" style="margin-top:14px;">Feature domains — multi-business unit data</div>
+      <div class="cards-grid cards-auto">
+        <div class="card">
+          <div class="card-title">Sell &amp; buy signals</div>
+          <div class="card-body">Sell-side and buy-side behavioural events across platforms</div>
+          <span class="card-tag tag-teal">Cross-domain</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Clickstream &amp; GA events</div>
+          <div class="card-body">Events, sessions, product dimensions, filters applied on app / web / msite</div>
+          <span class="card-tag tag-blue">Digital behaviour</span>
+        </div>
+        <div class="card">
+          <div class="card-title">CRM interactions</div>
+          <div class="card-body">Calls, WhatsApp, SMS, RCS, push notifications — frequency, recency, response rate</div>
+          <span class="card-tag tag-purple">Engagement</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Customer profiling</div>
+          <div class="card-body">Demographic, behavioural, lifecycle stage, historical funnel position</div>
+          <span class="card-tag tag-amber">Profile</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Vehicle features</div>
+          <div class="card-body">Make, model, year, condition, quote value, inspection history</div>
+          <span class="card-tag tag-coral">Asset</span>
+        </div>
+      </div>
+
+      <div class="highlight-box highlight-teal" style="margin-top:12px;">
+        <strong>Feature stamping:</strong> We have a dedicated data/analytics engineering team that builds and maintains reusable feature marts (rolling windows, aggregated signals, point-in-time snapshots). I consumed these marts directly for consistency and speed at scale, and derived a small set of additional features during model development where needed. This avoided expensive ad-hoc joins, preserved point-in-time correctness, and reduced target leakage risk.
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-connector">↓</div>
+
+  <!-- PHASE 2 -->
+  <div class="phase-block" id="p2">
+    <div class="phase-header open" onclick="toggle('p2')">
+      <div class="phase-num">02</div>
+      <div class="phase-dot dot-purple"></div>
+      <div class="phase-title-text">Exploratory data analysis (EDA)</div>
+      <span class="phase-badge badge-purple">Development</span>
+      <span class="chevron open" id="ch-p2">▶</span>
+    </div>
+    <div class="phase-body" id="b-p2">
+      <div class="row-label">Univariate analysis</div>
+      <div class="sub-grid">
+        <div class="mini-card"><strong>Target variable distribution</strong><span>Class imbalance check — severely imbalanced towards non-converters (expected in propensity problems). Informed choice of AUC-PR over AUC-ROC as primary metric.</span></div>
+        <div class="mini-card"><strong>Feature distributions</strong><span>Histogram, skewness, kurtosis for numeric features — identified heavy right skew in engagement features (call counts, session durations).</span></div>
+        <div class="mini-card"><strong>Data quality checks</strong><span>Validated each feature definition end-to-end — checked missing values, duplicates, data types, and identified how many numerical, categorical, and temporal features were present before modelling.</span></div>
+        <div class="mini-card"><strong>Normality check</strong><span>Used histograms/summary stats to identify non-normal and heavily skewed features. Applied log/square-root/Box-Cox (where applicable) and also standardization/normalization to bring distributions closer to normal-like behaviour when it improved stability.</span></div>
+        <div class="mini-card"><strong>Missing value analysis</strong><span>Computed % missing per feature and reviewed missingness patterns by feature group. Strategy in short: drop features with very high missingness/noise, use median for skewed numeric features, mode for categoricals, and add missing-indicator flags where missingness itself carried signal.</span></div>
+      </div>
+      <div class="row-label">Bivariate &amp; multivariate analysis</div>
+      <div class="sub-grid">
+        <div class="mini-card"><strong>Feature vs target</strong><span>Box plots, violin plots, mean conversion rate per decile — identified key discriminating features early to guide feature engineering focus.</span></div>
+        <div class="mini-card"><strong>Correlation matrix</strong><span>Pearson / Spearman heatmap at 1,200 features — flagged highly correlated feature clusters for removal. If left untreated, correlated clusters inflate redundancy, reduce model interpretability, and can make feature importance unstable across runs/periods.</span></div>
+        <div class="mini-card"><strong>Outlier detection</strong><span>IQR/Z-score based inspection on heavy-tailed features (CRM interaction counts, session duration, etc.). Extreme values were capped using winsorization (lower/upper caps at the 1st and 99th percentile) to stabilise training.</span></div>
+        <div class="mini-card"><strong>Time-based patterns</strong><span>Conversion rate by day-of-week and recency buckets — revealed engagement decay curves and operational patterns that informed time windows and feature aggregation logic.</span></div>
+      </div>
+      <div class="row-label">Dataset-level observations</div>
+      <div class="sub-grid">
+        <div class="mini-card"><strong>Class imbalance</strong><span>Severe imbalance confirmed — addressed via scale_pos_weight in XGBoost and metric selection (AUC-PR as primary evaluation metric).</span></div>
+        <div class="mini-card"><strong>Zero-inflation</strong><span>Many engagement features had high zero counts — treated separately from true numeric missingness to preserve signal.</span></div>
+        <div class="mini-card"><strong>Seasonality signals</strong><span>Cyclical patterns in inspection demand were visible in time series cuts, including: more inspections on weekends, higher demand at month-end, and spikes during festive seasons — used to align feature windows and expectations with operations.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-connector">↓</div>
+
+  <!-- PHASE 3 -->
+  <div class="phase-block" id="p3">
+    <div class="phase-header open" onclick="toggle('p3')">
+      <div class="phase-num">03</div>
+      <div class="phase-dot dot-purple"></div>
+      <div class="phase-title-text">Feature engineering</div>
+      <span class="phase-badge badge-purple">Development</span>
+      <span class="chevron open" id="ch-p3">▶</span>
+    </div>
+    <div class="phase-body" id="b-p3">
+      <div class="sub-grid">
+        <div class="mini-card"><strong>Missing value imputation</strong><span>Median for skewed numerics, mode for categoricals, and missing-indicator flags for selected features — preserves the signal that missingness itself carries while keeping the pipeline consistent.</span></div>
+        <div class="mini-card"><strong>Outlier treatment</strong><span>Winsorization (capping) at the 1st–99th percentile for extreme values in CRM call counts, session durations, and quote values — reduces noise from rare spikes while keeping rank-order signal intact.</span></div>
+        <div class="mini-card"><strong>Recency-frequency features</strong><span>Days since last CRM touchpoint, last app visit, last quote — key behavioural signals for propensity estimation.</span></div>
+        <div class="mini-card"><strong>Rolling aggregation features</strong><span>7/14/30-day counts for GA events, CRM interactions — captures engagement velocity and trend direction.</span></div>
+        <div class="mini-card"><strong>Ratio features</strong><span>Conversion rate at prior funnel stage, quote acceptance rate, call connect rate — encodes historical success signals per user.</span></div>
+        <div class="mini-card"><strong>Encoding</strong><span>Target encoding for high-cardinality categoricals (vehicle make/model), ordinal encoding for funnel stage progression.</span></div>
+        <div class="mini-card"><strong>Interaction features</strong><span>Recency × frequency terms, vehicle value × engagement score — captures compound intent signals not visible in individual features.</span></div>
+        <div class="mini-card"><strong>Binning &amp; bucketing</strong><span>Age buckets, vehicle price bands, engagement score quintiles — stabilised noisy continuous features for model training.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-connector">↓</div>
+
+  <!-- PHASE 4 -->
+  <div class="phase-block" id="p4">
+    <div class="phase-header open" onclick="toggle('p4')">
+      <div class="phase-num">04</div>
+      <div class="phase-dot dot-amber"></div>
+      <div class="phase-title-text">Feature selection — multi-method approach</div>
+      <span class="phase-badge badge-amber">Development</span>
+      <span class="chevron open" id="ch-p4">▶</span>
+    </div>
+    <div class="phase-body" id="b-p4">
+      <div class="section-label">Why not use XGBoost feature importance alone?</div>
+      <div class="highlight-box highlight-amber">
+        XGBoost feature importance (gain/split count) is biased toward high-cardinality features and can be unstable across random seeds. Relying on it alone risks selecting features that overfit to the training split. A multi-method approach ensures robustness, interpretability, and production stability.
+      </div>
+      <div class="highlight-box highlight-teal" style="margin-top:10px;">
+        From the initial 1,200+ features, we reduced the final training set to ~250 high-signal features to keep the model stable and production scoring efficient.
+      </div>
+      <div class="cards-grid cards-auto" style="margin-top:12px;">
+        <div class="card">
+          <div class="card-title">Information Value (IV)</div>
+          <div class="card-body">Primary filter. IV &lt; 0.02 = weak predictor, removed. IV &gt; 0.5 = suspicious (overfitting check). Provides business-interpretable WOE binning for regulatory clarity.</div>
+          <span class="card-tag tag-amber">Primary filter</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Correlation removal</div>
+          <div class="card-body">Pearson correlation matrix — feature pairs with |r| &gt; 0.85 flagged. Lower IV feature in each pair removed. Eliminates multicollinearity and redundant features.</div>
+          <span class="card-tag tag-amber">Multicollinearity</span>
+        </div>
+        <div class="card">
+          <div class="card-title">XGBoost feature importance</div>
+          <div class="card-body">Gain-based importance from trained model cross-validated over 5 folds — only features consistently ranked across all folds were retained.</div>
+          <span class="card-tag tag-amber">Model-based</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Variance threshold</div>
+          <div class="card-body">Features with near-zero variance removed — they add no discriminative signal and increase model complexity and inference time.</div>
+          <span class="card-tag tag-gray">Pre-filter</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-connector">↓</div>
+
+  <!-- PHASE 5 -->
+  <div class="phase-block" id="p5">
+    <div class="phase-header open" onclick="toggle('p5')">
+      <div class="phase-num">05</div>
+      <div class="phase-dot dot-coral"></div>
+      <div class="phase-title-text">Model training &amp; hyperparameter tuning</div>
+      <span class="phase-badge badge-coral">Development</span>
+      <span class="chevron open" id="ch-p5">▶</span>
+    </div>
+    <div class="phase-body" id="b-p5">
+      <div class="section-label">Data splitting strategy</div>
+      <div class="cards-grid cards-3">
+        <div class="card">
+          <div class="card-title">Temporal train / test split</div>
+          <div class="card-body">Earlier data for training, recent data for test. Prevents data leakage from future information — critical for time-series aware propensity models.</div>
+          <span class="card-tag tag-blue">Time-aware</span>
+        </div>
+        <div class="card">
+          <div class="card-title">5-fold stratified CV</div>
+          <div class="card-body">Stratified by target class to handle severe imbalance. Used for feature selection stability and hyperparameter tuning.</div>
+          <span class="card-tag tag-blue">Robust</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Out-of-time (OOT) holdout</div>
+          <div class="card-body">Separate OOT dataset for final model evaluation — simulates real-world deployment conditions, not seen during any training step.</div>
+          <span class="card-tag tag-amber">OOT validation</span>
+        </div>
+      </div>
+
+      <div class="section-label" style="margin-top:14px;">Algorithm — XGBoost (gradient boosted trees)</div>
+      <div class="sub-grid">
+        <div class="mini-card"><strong>Why XGBoost</strong><span>Handles mixed feature types and missing values natively. Fast at scale on tabular data. Strong performance on imbalanced classification tasks.</span></div>
+        <div class="mini-card"><strong>Class imbalance handling</strong><span>scale_pos_weight = negative/positive class ratio per model. Also tested SMOTE — scale_pos_weight was more stable and interpretable.</span></div>
+        <div class="mini-card"><strong>Hyperparameter tuning</strong><span>Bayesian optimisation (Optuna) over: max_depth, learning_rate, subsample, colsample_bytree, min_child_weight, gamma, reg_alpha, reg_lambda.</span></div>
+        <div class="mini-card"><strong>Early stopping</strong><span>10-round early stopping on validation AUC-PR — prevents overfitting while maximising the training signal from available data.</span></div>
+      </div>
+
+      <div class="section-label" style="margin-top:12px;">Evaluation metrics</div>
+      <div class="sub-grid">
+        <div class="mini-card"><strong>AUC-PR (primary)</strong><span>Area under precision-recall curve — most informative for imbalanced classification. AUC-ROC can be misleadingly high with severe class imbalance.</span></div>
+        <div class="mini-card"><strong>AUC-ROC</strong><span>Reported for completeness and business stakeholder communication — familiar metric for non-technical audiences.</span></div>
+        <div class="mini-card"><strong>KS statistic</strong><span>Kolmogorov-Smirnov — measures separation between conversion and non-conversion score distributions. Standard metric for credit / propensity models.</span></div>
+        <div class="mini-card"><strong>Decile-based gains table</strong><span>Users ranked by predicted score into 10 deciles. Top 2 deciles validated for lift — shows % of true converters captured with minimal targeting cost.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-connector">↓</div>
+
+  <!-- PHASE 6 -->
+  <div class="phase-block" id="p6">
+    <div class="phase-header open" onclick="toggle('p6')">
+      <div class="phase-num">06</div>
+      <div class="phase-dot dot-teal"></div>
+      <div class="phase-title-text">Model stability — PSI &amp; CSI</div>
+      <span class="phase-badge badge-teal">Staging → Production</span>
+      <span class="chevron open" id="ch-p6">▶</span>
+    </div>
+    <div class="phase-body" id="b-p6">
+      <div class="cards-grid cards-2">
+        <div class="card">
+          <div class="card-title">PSI — Population stability index</div>
+          <div class="card-body">Tracks distribution shift of predicted <em>scores</em> between training and live scoring periods.<br><br>
+            PSI &lt; 0.10 → stable, no action needed<br>
+            PSI 0.10–0.20 → moderate shift, investigate<br>
+            PSI &gt; 0.20 → significant drift, retrain required
+          </div>
+          <span class="card-tag tag-teal">Score distribution</span>
+        </div>
+        <div class="card">
+          <div class="card-title">CSI — Characteristic stability index</div>
+          <div class="card-body">Tracks distribution shift of individual <em>input features</em> between train and live scoring population.<br><br>
+            Identifies which specific features are drifting — guides whether to fully retrain or recalibrate specific feature transformations only.
+          </div>
+          <span class="card-tag tag-teal">Feature distribution</span>
+        </div>
+      </div>
+      <div class="highlight-box highlight-teal" style="margin-top:12px;">
+        Monthly PSI/CSI reports generated and reviewed with the data science team. Models with PSI &gt; 0.2 on any critical feature trigger the retraining pipeline. Critical because the inactive user base grows month-on-month — the population the model scores is constantly changing.
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-connector">↓</div>
+
+  <!-- PHASE 7 -->
+  <div class="phase-block" id="p7">
+    <div class="phase-header open" onclick="toggle('p7')">
+      <div class="phase-num">07</div>
+      <div class="phase-dot dot-blue"></div>
+      <div class="phase-title-text">Deployment infrastructure</div>
+      <span class="phase-badge badge-blue">Staging → Production</span>
+      <span class="chevron open" id="ch-p7">▶</span>
+    </div>
+    <div class="phase-body" id="b-p7">
+      <div class="cards-grid cards-auto">
+        <div class="card">
+          <div class="card-title">PMML serialisation</div>
+          <div class="card-body">XGBoost model exported to Predictive Model Markup Language (PMML) — language-agnostic, standardised format. Enables Java/scoring engine integration without Python runtime dependency in production.</div>
+          <span class="card-tag tag-blue">Portability</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Batch scoring on Amazon EC2</div>
+          <div class="card-body">Batch scoring service deployed on EC2. Consumes stamped feature tables, produces propensity score + decile assignment, and pushes outputs to downstream CRM targeting workflows.</div>
+          <span class="card-tag tag-teal">Scalable</span>
+        </div>
+        <div class="card">
+          <div class="card-title">CI/CD pipeline</div>
+          <div class="card-body">Automated pipeline — model retraining, validation gate, staging deploy, production promote. Rollback capability on performance regression against OOT holdout benchmark.</div>
+          <span class="card-tag tag-purple">Automated</span>
+        </div>
+      </div>
+      <div class="section-label" style="margin-top:14px;">End-to-end scoring pipeline</div>
+      <div class="funnel-row" style="flex-wrap:wrap;">
+        <div class="funnel-node" style="background:var(--blue50);border-color:var(--blue100);color:var(--blue600);font-size:10px;">Snowflake feature mart</div>
+        <div class="funnel-arrow">→</div>
+        <div class="funnel-node" style="background:var(--purple50);border-color:var(--purple100);color:var(--purple600);font-size:10px;">Feature stamping job</div>
+        <div class="funnel-arrow">→</div>
+        <div class="funnel-node" style="background:var(--teal50);border-color:var(--teal100);color:var(--teal600);font-size:10px;">PMML scoring engine</div>
+        <div class="funnel-arrow">→</div>
+        <div class="funnel-node" style="background:var(--green50);border-color:var(--green100);color:var(--green600);font-size:10px;">Score + decile assignment</div>
+        <div class="funnel-arrow">→</div>
+        <div class="funnel-node" style="background:var(--amber50);border-color:var(--amber100);color:var(--amber600);font-size:10px;">CRM targeting system</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-connector">↓</div>
+
+  <!-- PHASE 8 -->
+  <div class="phase-block" id="p8">
+    <div class="phase-header open" onclick="toggle('p8')">
+      <div class="phase-num">08</div>
+      <div class="phase-dot dot-amber"></div>
+      <div class="phase-title-text">Hybrid ML + business rules layer</div>
+      <span class="phase-badge badge-amber">Production</span>
+      <span class="chevron open" id="ch-p8">▶</span>
+    </div>
+    <div class="phase-body" id="b-p8">
+      <div class="highlight-box highlight-amber">
+        Model output was not used in isolation. Combined with deterministic business rules to form a hybrid targeting system — key to stakeholder trust, production robustness, and handling edge cases the model alone would miss.
+      </div>
+      <div class="cards-grid cards-3" style="margin-top:12px;">
+        <div class="card">
+          <div class="card-title">Customer 360 enrichment</div>
+          <div class="card-body">Full customer context layered onto propensity score — CRM history, prior purchase signals, account health. Filters edge cases the model might score incorrectly.</div>
+          <span class="card-tag tag-amber">Business rule</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Name cleaning</div>
+          <div class="card-body">Entity resolution and name standardisation pipeline — ensures CRM communication is personalised and deliverable. Reduces bounce rates on outreach.</div>
+          <span class="card-tag tag-amber">Data quality</span>
+        </div>
+        <div class="card">
+          <div class="card-title">BM25 quote improvement</div>
+          <div class="card-body">Probabilistic matching using BM25 to improve web quote generation — better vehicle-to-price matching for users in the lead stage, improving inspection conversion rates.</div>
+          <span class="card-tag tag-purple">Algorithmic</span>
+        </div>
+      </div>
+      <div class="section-label" style="margin-top:14px;">Micro-cohort targeting flow</div>
+      <div class="funnel-row" style="flex-wrap:wrap;">
+        <div class="funnel-node" style="background:var(--gray50);border-color:var(--gray100);color:var(--gray600);font-size:10px;">All inactive users (~5.6Cr)</div>
+        <div class="funnel-arrow">→</div>
+        <div class="funnel-node" style="background:var(--amber50);border-color:var(--amber100);color:var(--amber600);font-size:10px;">Propensity scoring</div>
+        <div class="funnel-arrow">→</div>
+        <div class="funnel-node" style="background:var(--teal50);border-color:var(--teal100);color:var(--teal600);font-size:10px;">Decile-based gains table</div>
+        <div class="funnel-arrow">→</div>
+        <div class="funnel-node" style="background:var(--purple50);border-color:var(--purple100);color:var(--purple600);font-size:10px;">Top deciles = micro-cohorts</div>
+        <div class="funnel-arrow">→</div>
+        <div class="funnel-node" style="background:var(--green50);border-color:var(--green100);color:var(--green600);font-size:10px;">CRM team targeting</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-connector">↓</div>
+
+  <!-- PHASE 9 -->
+  <div class="phase-block" id="p9">
+    <div class="phase-header open" onclick="toggle('p9')">
+      <div class="phase-num">09</div>
+      <div class="phase-dot dot-gray"></div>
+      <div class="phase-title-text">Production monitoring &amp; maintenance</div>
+      <span class="phase-badge badge-gray">Monitoring</span>
+      <span class="chevron open" id="ch-p9">▶</span>
+    </div>
+    <div class="phase-body" id="b-p9">
+      <div class="sub-grid">
+        <div class="mini-card"><strong>Monthly PSI monitoring</strong><span>Score distribution tracked vs training baseline each month — alerts if significant population shift detected before model degrades visibly.</span></div>
+        <div class="mini-card"><strong>Feature CSI tracking</strong><span>Per-feature distribution shift monitored — pinpoints root cause of model degradation if PSI spikes, guiding targeted fixes.</span></div>
+        <div class="mini-card"><strong>Business KPI tracking</strong><span>Inspections/month, cost per inspection, conversion rate by decile — tied back to CRM team performance reports directly.</span></div>
+        <div class="mini-card"><strong>Retraining trigger</strong><span>PSI &gt; 0.2 or significant KPI drop triggers automated retraining pipeline via CI/CD — no manual intervention needed.</span></div>
+        <div class="mini-card"><strong>Operational monitoring</strong><span>Batch scoring job completion and data freshness monitored to ensure decile outputs are available inside the CRM processing window.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-connector">↓</div>
+
+  <!-- PHASE 10 -->
+  <div class="phase-block" id="p10">
+    <div class="phase-header open" onclick="toggle('p10')">
+      <div class="phase-num">10</div>
+      <div class="phase-dot dot-green"></div>
+      <div class="phase-title-text">Business impact &amp; results</div>
+      <span class="phase-badge badge-green">Results</span>
+      <span class="chevron open" id="ch-p10">▶</span>
+    </div>
+    <div class="phase-body" id="b-p10">
+      <div class="impact-grid">
+        <div class="impact-card">
+          <div class="impact-num">7K→8K</div>
+          <div class="impact-label">Inspections per month increase</div>
+        </div>
+        <div class="impact-card">
+          <div class="impact-num">42%</div>
+          <div class="impact-label">Cost per inspection reduced (₹900 → ₹520)</div>
+        </div>
+        <div class="impact-card">
+          <div class="impact-num">₹5Cr+</div>
+          <div class="impact-label">Annual CRM cost savings</div>
+        </div>
+        <div class="impact-card">
+          <div class="impact-num">3</div>
+          <div class="impact-label">Production ML models deployed</div>
+        </div>
+      </div>
+      <div class="highlight-box highlight-teal" style="margin-top:14px;">
+        This project was not just about building a model — it was about integrating ML deeply into the business workflow. The hybrid rule-based + ML system built stakeholder trust. The PMML format enabled engineering integration without Python dependency. The micro-cohort framework gave the CRM team an actionable, interpretable output they could act on immediately. Cost-vs-conversion trade-off was made measurable and optimisable.
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Seller propensity &amp; inspection optimization · Cars24 C2C · ML Architecture Document
+  </div>
+</div>
+
+<script>
+  function toggle(id) {
+    const body = document.getElementById('b-' + id);
+    const ch = document.getElementById('ch-' + id);
+    const header = ch.closest('.phase-header');
+    const isOpen = !body.classList.contains('collapsed');
+    body.classList.toggle('collapsed', isOpen);
+    ch.classList.toggle('open', !isOpen);
+    header.classList.toggle('open', !isOpen);
+  }
+
+  function expandAll() {
+    document.querySelectorAll('.phase-body').forEach(b => b.classList.remove('collapsed'));
+    document.querySelectorAll('.chevron').forEach(c => c.classList.add('open'));
+    document.querySelectorAll('.phase-header').forEach(h => h.classList.add('open'));
+  }
+
+  function collapseAll() {
+    document.querySelectorAll('.phase-body').forEach(b => b.classList.add('collapsed'));
+    document.querySelectorAll('.chevron').forEach(c => c.classList.remove('open'));
+    document.querySelectorAll('.phase-header').forEach(h => h.classList.remove('open'));
+  }
+</script>
+</body>
+</html>
